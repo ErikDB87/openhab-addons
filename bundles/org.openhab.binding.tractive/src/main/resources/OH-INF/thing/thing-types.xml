@@ -106,6 +106,7 @@
 		<label>Device Info</label>
 		<channels>
 			<channel id="battery-save-mode" typeId="battery-save-mode"/>
+			<channel id="live-tracking-duration" typeId="live-tracking-duration"/>
 			<channel id="subscription-status" typeId="subscription-status"/>
 			<channel id="subscription-valid-to" typeId="subscription-valid-to"/>
 		</channels>
@@ -191,6 +192,7 @@
 			<channel id="associated-report-types" typeId="associated-report-types"/>
 			<channel id="separation-phase-ongoing" typeId="separation-phase-ongoing"/>
 			<channel id="separation-phase-started-at" typeId="separation-phase-started-at"/>
+			<channel id="state-timeline" typeId="state-timeline"/>
 		</channels>
 	</channel-group-type>
 
@@ -494,6 +496,15 @@
 		<state readOnly="true"/>
 	</channel-type>
 
+	<channel-type id="state-timeline" advanced="true">
+		<item-type>String</item-type>
+		<label>State Timeline</label>
+		<description>The day's activity-state timeline as a compact JSON array of segments, each with startOffsetSeconds
+			(seconds since local midnight), durationSeconds, and state (ACTIVE, REST or SLEEP). Tractive serves it only
+			intermittently, so the channel is NULL whenever it reports none.</description>
+		<state readOnly="true"/>
+	</channel-type>
+
 	<channel-type id="tracker-state-reason" advanced="true">
 		<item-type>String</item-type>
 		<label>Tracker State Reason</label>
@@ -548,6 +559,20 @@
 		<tags>
 			<tag>Switch</tag>
 		</tags>
+	</channel-type>
+
+	<channel-type id="live-tracking-duration" advanced="true">
+		<item-type>Number:Time</item-type>
+		<label>Live Tracking Duration</label>
+		<description>How long a live-tracking run lasts before it stops on its own (Tractive's custom live-tracking duration).
+			Writable for the tracker's owner account only; a shared/read-only account's command is rejected (logged, not sent).
+			Not reported by Tractive until it has been set once. Refreshed with the rest of Device Info: on the polling schedule
+			while linked, via the "Refresh hardware" action, a REFRESH command, or at Thing restart.</description>
+		<tags>
+			<tag>Setpoint</tag>
+			<tag>Duration</tag>
+		</tags>
+		<state pattern="%.0f %unit%"/>
 	</channel-type>
 
 	<channel-type id="subscription-status" advanced="true">

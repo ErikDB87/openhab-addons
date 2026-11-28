@@ -30,10 +30,10 @@ import java.util.concurrent.TimeoutException;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
+import org.eclipse.jetty.client.ContentResponse;
 import org.eclipse.jetty.client.HttpClient;
-import org.eclipse.jetty.client.api.ContentResponse;
-import org.eclipse.jetty.client.api.Request;
-import org.eclipse.jetty.client.util.StringContentProvider;
+import org.eclipse.jetty.client.Request;
+import org.eclipse.jetty.client.StringRequestContent;
 import org.eclipse.jetty.http.HttpMethod;
 import org.eclipse.jetty.http.HttpStatus;
 import org.openhab.binding.tractive.internal.channel.TractiveChannelAuthException;
@@ -183,9 +183,9 @@ public class TractiveAccountHandler extends BaseBridgeHandler {
                     FIELD_GRANT_TYPE, VALUE_GRANT_TYPE_TRACTIVE));
             ContentResponse response;
             try {
-                response = httpClient.newRequest(API_BASE_URL + "auth/token").method(HttpMethod.POST)
-                        .header(HEADER_TRACTIVE_CLIENT, API_CLIENT_ID).header(HEADER_CONTENT_TYPE, CONTENT_TYPE_JSON)
-                        .content(new StringContentProvider(bodyJson, StandardCharsets.UTF_8)).send();
+                response = httpClient.newRequest(API_BASE_URL + "auth/token").method(HttpMethod.POST).headers(
+                        h -> h.put(HEADER_TRACTIVE_CLIENT, API_CLIENT_ID).put(HEADER_CONTENT_TYPE, CONTENT_TYPE_JSON))
+                        .body(new StringRequestContent(CONTENT_TYPE_JSON, bodyJson, StandardCharsets.UTF_8)).send();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 InterruptedIOException ioe = new InterruptedIOException("Authentication interrupted");
@@ -471,9 +471,8 @@ public class TractiveAccountHandler extends BaseBridgeHandler {
         String token = accessToken;
         String uid = userId;
         if (token != null && uid != null) {
-            request.header(HEADER_TRACTIVE_CLIENT, API_CLIENT_ID).header(HEADER_TRACTIVE_USER, uid)
-                    .header(HEADER_AUTHORIZATION, AUTH_BEARER_PREFIX + token)
-                    .header(HEADER_CONTENT_TYPE, CONTENT_TYPE_JSON);
+            request.headers(h -> h.put(HEADER_TRACTIVE_CLIENT, API_CLIENT_ID).put(HEADER_TRACTIVE_USER, uid)
+                    .put(HEADER_AUTHORIZATION, AUTH_BEARER_PREFIX + token).put(HEADER_CONTENT_TYPE, CONTENT_TYPE_JSON));
         }
         return request;
     }

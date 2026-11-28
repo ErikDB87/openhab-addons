@@ -28,9 +28,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.eclipse.jetty.client.ContentResponse;
 import org.eclipse.jetty.client.HttpClient;
-import org.eclipse.jetty.client.api.ContentResponse;
-import org.eclipse.jetty.client.api.Request;
+import org.eclipse.jetty.client.Request;
 import org.eclipse.jetty.http.HttpMethod;
 import org.eclipse.jetty.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
@@ -116,8 +116,8 @@ class TractiveAccountHandlerTest {
         lenient().when(httpClient.newRequest(anyString())).thenReturn(request);
         lenient().when(request.method(HttpMethod.POST)).thenReturn(request);
         lenient().when(request.method(HttpMethod.GET)).thenReturn(request);
-        lenient().when(request.header(anyString(), anyString())).thenReturn(request);
-        lenient().when(request.content(any())).thenReturn(request);
+        lenient().when(request.headers(any())).thenReturn(request);
+        lenient().when(request.body(any())).thenReturn(request);
         lenient().when(request.send()).thenReturn(response);
         lenient().when(mockScheduler.schedule(any(Runnable.class), anyLong(), any(TimeUnit.class)))
                 .thenAnswer(inv -> mock(ScheduledFuture.class));

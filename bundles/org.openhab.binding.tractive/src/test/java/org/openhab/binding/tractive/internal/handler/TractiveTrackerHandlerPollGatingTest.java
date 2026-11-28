@@ -25,9 +25,9 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.eclipse.jetty.client.ContentResponse;
 import org.eclipse.jetty.client.HttpClient;
-import org.eclipse.jetty.client.api.ContentResponse;
-import org.eclipse.jetty.client.api.Request;
+import org.eclipse.jetty.client.Request;
 import org.eclipse.jetty.http.HttpMethod;
 import org.eclipse.jetty.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,7 +42,9 @@ import org.openhab.binding.tractive.internal.util.PollGuard;
 import org.openhab.binding.tractive.internal.util.SharedRateLimitBucket;
 import org.openhab.core.config.core.Configuration;
 import org.openhab.core.library.types.OnOffType;
+import org.openhab.core.library.types.QuantityType;
 import org.openhab.core.library.types.StringType;
+import org.openhab.core.library.unit.Units;
 import org.openhab.core.thing.Bridge;
 import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.thing.Thing;
@@ -52,6 +54,7 @@ import org.openhab.core.thing.ThingStatusInfo;
 import org.openhab.core.thing.ThingUID;
 import org.openhab.core.thing.binding.BaseThingHandler;
 import org.openhab.core.thing.binding.ThingHandlerCallback;
+import org.openhab.core.types.UnDefType;
 
 /**
  * Unit tests for the {@code isLinked()}/group-linked auto-skip gating added to {@link
@@ -579,5 +582,95 @@ class TractiveTrackerHandlerPollGatingTest {
 
         // pollTrackerDetails() always proceeds on a handler that has never polled; the unlinked groups skip.
         verify(httpClient).newRequest(anyString());
+    }
+
+    @Test
+    void liveTrackingDurationChannelUpdatedFromTrackerDetailsPoll() {
+        when(callback.isChannelLinked(any())).thenReturn(true);
+        when(response.getStatus()).thenReturn(HttpStatus.OK_200);
+        when(response.getContentAsString()).thenReturn("{\"custom_lt_timeout\":900}");
+
+        handler.pollTrackerDetails(bridge);
+
+        verify(callback).stateUpdated(
+                eq(new ChannelUID(THING_UID, TractiveBindingConstants.CHANNEL_LIVE_TRACKING_DURATION)),
+                eq(new QuantityType<>(900, Units.SECOND)));
+    }
+
+    @Test
+    void liveTrackingDurationExplicitNullSetsChannelToNull() {
+        when(callback.isChannelLinked(any())).thenReturn(true);
+        when(response.getStatus()).thenReturn(HttpStatus.OK_200);
+        when(response.getContentAsString()).thenReturn("{\"custom_lt_timeout\":null}");
+
+        handler.pollTrackerDetails(bridge);
+
+        verify(callback).stateUpdated(
+                eq(new ChannelUID(THING_UID, TractiveBindingConstants.CHANNEL_LIVE_TRACKING_DURATION)),
+                eq(UnDefType.NULL));
+    }
+
+    @Test
+    void liveTrackingDurationChannelUntouchedWhenTrackerHasNoCustomDuration() {
+        when(callback.isChannelLinked(any())).thenReturn(true);
+        when(response.getStatus()).thenReturn(HttpStatus.OK_200);
+        when(response.getContentAsString()).thenReturn("{\"battery_save_mode\":true}");
+
+        handler.pollTrackerDetails(bridge);
+
+        verify(callback, never()).stateUpdated(
+                eq(new ChannelUID(THING_UID, TractiveBindingConstants.CHANNEL_LIVE_TRACKING_DURATION)), any());
+    }
+
+    @Test
+    void pollTrackerDetailsMakesHttpCallOnLaterPollWhenLiveTrackingDurationIsLinked() {
+        lenient()
+                .when(callback.isChannelLinked(
+                        eq(new ChannelUID(THING_UID, TractiveBindingConstants.CHANNEL_LIVE_TRACKING_DURATION))))
+                .thenReturn(true);
+        when(response.getStatus()).thenReturn(HttpStatus.OK_200);
+        when(response.getContentAsString()).thenReturn("{\"custom_lt_timeout\":900}");
+
+        handler.pollTrackerDetails(bridge);
+        clearInvocations(httpClient);
+        handler.pollTrackerDetails(bridge);
+
+        verify(httpClient).newRequest(anyString());
+    }
+
+    @Test
+    void pollTrackerDetailsMarksLiveTrackingDurationReadOnlyForSharedAccount() {
+        TractiveStateDescriptionProvider provider = mock(TractiveStateDescriptionProvider.class);
+        TractiveDog6Handler sharedHandler = new TractiveDog6Handler(thing, provider) {
+            {
+                trackerId = SAMSON_TRACKER_ID;
+            }
+        };
+        sharedHandler.setCallback(callback);
+        when(response.getStatus()).thenReturn(HttpStatus.OK_200);
+        when(response.getContentAsString()).thenReturn("{\"read_only\":true}");
+
+        sharedHandler.pollTrackerDetails(bridge);
+
+        verify(provider).setReadOnly(
+                eq(new ChannelUID(THING_UID, TractiveBindingConstants.CHANNEL_LIVE_TRACKING_DURATION)), eq(true));
+    }
+
+    @Test
+    void pollTrackerDetailsMarksLiveTrackingDurationWritableForOwnerAccount() {
+        TractiveStateDescriptionProvider provider = mock(TractiveStateDescriptionProvider.class);
+        TractiveDog6Handler ownerHandler = new TractiveDog6Handler(thing, provider) {
+            {
+                trackerId = SAMSON_TRACKER_ID;
+            }
+        };
+        ownerHandler.setCallback(callback);
+        when(response.getStatus()).thenReturn(HttpStatus.OK_200);
+        when(response.getContentAsString()).thenReturn("{\"read_only\":false}");
+
+        ownerHandler.pollTrackerDetails(bridge);
+
+        verify(provider).setReadOnly(
+                eq(new ChannelUID(THING_UID, TractiveBindingConstants.CHANNEL_LIVE_TRACKING_DURATION)), eq(false));
     }
 }

@@ -27,6 +27,7 @@ import org.openhab.core.library.types.OnOffType;
 import org.openhab.core.library.types.QuantityType;
 import org.openhab.core.library.types.StringType;
 import org.openhab.core.library.unit.SIUnits;
+import org.openhab.core.library.unit.Units;
 import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.binding.ThingHandlerService;
@@ -53,7 +54,8 @@ public class TractiveDog6Handler extends TractiveTrackerHandler {
             CHANNEL_RESTING_RESPIRATORY_RATE_STATUS, CHANNEL_UNSEEN_HEALTH_ALERTS, CHANNEL_ACTIVITY_SYNCED_AT,
             CHANNEL_SCRATCH, CHANNEL_BARK, CHANNEL_ACTIVITY_HOURLY_DISTRIBUTION, CHANNEL_RESTING_HEART_RATE_DAY_OFFSET,
             CHANNEL_RESTING_RESPIRATORY_RATE_DAY_OFFSET, CHANNEL_SCRATCH_DAY_OFFSET, CHANNEL_ASSOCIATED_REPORT_TYPES,
-            CHANNEL_SEPARATION_PHASE_ONGOING, CHANNEL_SEPARATION_PHASE_STARTED_AT, CHANNEL_BARK_DAY_OFFSET };
+            CHANNEL_SEPARATION_PHASE_ONGOING, CHANNEL_SEPARATION_PHASE_STARTED_AT, CHANNEL_BARK_DAY_OFFSET,
+            CHANNEL_STATE_TIMELINE };
 
     /**
      * Creates a new Dog 6 tracker handler for the given thing.
@@ -93,6 +95,19 @@ public class TractiveDog6Handler extends TractiveTrackerHandler {
             case CHANNEL_BATTERY_SAVE_MODE:
                 taskTracker.track(scheduler.schedule(
                         () -> setBatterySaveMode(httpClient, bridge, command == OnOffType.ON), 0, TimeUnit.SECONDS));
+                break;
+            case CHANNEL_LIVE_TRACKING_DURATION:
+                if (command instanceof QuantityType<?> qty) {
+                    QuantityType<?> seconds = qty.toUnit(Units.SECOND);
+                    if (seconds == null) {
+                        logger.warn("Cannot convert {} to seconds for {}", command, channelUID.getId());
+                        break;
+                    }
+                    taskTracker.track(scheduler.schedule(() -> setLiveTrackingDuration(httpClient, bridge, seconds), 0,
+                            TimeUnit.SECONDS));
+                } else {
+                    logger.debug("Ignoring non-quantity command for {}", channelUID.getId());
+                }
                 break;
             case CHANNEL_SEPARATION_PHASE_ONGOING:
                 taskTracker.track(scheduler.schedule(
@@ -193,6 +208,7 @@ public class TractiveDog6Handler extends TractiveTrackerHandler {
             }
         }
         updateAssociatedReportTypes(json);
+        updateStateTimeline(json);
         updateTimestampChannel(CHANNEL_ACTIVITY_SYNCED_AT, json, FIELD_ACTIVITY_DATA_SYNCED_AT);
     }
 
@@ -220,6 +236,27 @@ public class TractiveDog6Handler extends TractiveTrackerHandler {
             sb.append(type.getAsString());
         }
         updateState(CHANNEL_ASSOCIATED_REPORT_TYPES, new StringType(sb.toString()));
+    }
+
+    /**
+     * Pushes {@code stateTimeline.segments} -- the day's chronological {@code ACTIVE}/{@code REST}/{@code SLEEP}
+     * segments -- to {@link #CHANNEL_STATE_TIMELINE} as compact JSON. Tractive serves the timeline only
+     * intermittently: an explicit JSON null sets the channel to {@link UnDefType#NULL}, while an absent key (or a
+     * timeline without a {@code segments} array) leaves it untouched.
+     */
+    private void updateStateTimeline(JsonObject json) {
+        JsonElement timeline = json.get(FIELD_STATE_TIMELINE);
+        if (timeline == null || !isLinked(CHANNEL_STATE_TIMELINE)) {
+            return;
+        }
+        if (timeline.isJsonNull()) {
+            updateState(CHANNEL_STATE_TIMELINE, UnDefType.NULL);
+        } else if (timeline.isJsonObject()) {
+            JsonElement segments = timeline.getAsJsonObject().get(FIELD_SEGMENTS);
+            if (segments != null && segments.isJsonArray()) {
+                updateState(CHANNEL_STATE_TIMELINE, new StringType(segments.toString()));
+            }
+        }
     }
 
     @Override

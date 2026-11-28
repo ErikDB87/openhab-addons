@@ -56,6 +56,7 @@ import org.openhab.core.types.UnDefType;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 /**
  * Unit tests for the JSON-to-state parsing methods in {@link TractiveDog6Handler}
@@ -1588,5 +1589,62 @@ class TractiveDog6HandlerJsonTest {
                 .setReadOnly(eq(new ChannelUID(THING_UID, TractiveBindingConstants.CHANNEL_HEIGHT)), eq(false));
         verify(stateDescriptionProvider)
                 .setReadOnly(eq(new ChannelUID(THING_UID, TractiveBindingConstants.CHANNEL_WEIGHT)), eq(false));
+    }
+
+    @Test
+    void applyHealthOverviewStateTimelineUpdatesChannelWithCompactSegmentsJson() {
+        String segments = "[{\"durationSeconds\":600,\"startOffsetSeconds\":0,\"state\":\"SLEEP\"},"
+                + "{\"durationSeconds\":300,\"startOffsetSeconds\":600,\"state\":\"ACTIVE\"}]";
+        JsonObject timeline = new JsonObject();
+        timeline.add(TractiveBindingConstants.FIELD_SEGMENTS, JsonParser.parseString(segments));
+        JsonObject json = new JsonObject();
+        json.add(TractiveBindingConstants.FIELD_STATE_TIMELINE, timeline);
+
+        Map<String, State> updates = captureUpdates(() -> handler.applyHealthOverview(json));
+
+        assertEquals(new StringType(segments), updates.get(TractiveBindingConstants.CHANNEL_STATE_TIMELINE));
+    }
+
+    @Test
+    void applyHealthOverviewExplicitNullStateTimelineSetsChannelToNull() {
+        JsonObject json = new JsonObject();
+        json.add(TractiveBindingConstants.FIELD_STATE_TIMELINE, JsonNull.INSTANCE);
+
+        Map<String, State> updates = captureUpdates(() -> handler.applyHealthOverview(json));
+
+        assertEquals(UnDefType.NULL, updates.get(TractiveBindingConstants.CHANNEL_STATE_TIMELINE));
+    }
+
+    @Test
+    void applyHealthOverviewAbsentOrSegmentlessStateTimelineLeavesChannelUntouched() {
+        handler.applyHealthOverview(new JsonObject());
+        JsonObject segmentless = new JsonObject();
+        segmentless.add(TractiveBindingConstants.FIELD_STATE_TIMELINE, new JsonObject());
+        handler.applyHealthOverview(segmentless);
+
+        verify(callback, never())
+                .stateUpdated(eq(new ChannelUID(THING_UID, TractiveBindingConstants.CHANNEL_STATE_TIMELINE)), any());
+    }
+
+    @Test
+    void applyProfileSetsPetNameProperty() {
+        JsonObject details = new JsonObject();
+        details.addProperty(TractiveBindingConstants.FIELD_NAME, "Samson");
+        JsonObject json = new JsonObject();
+        json.add(TractiveBindingConstants.FIELD_DETAILS, details);
+
+        handler.applyProfile(json);
+
+        verify(thing).setProperty(TractiveBindingConstants.PROPERTY_PET_NAME, "Samson");
+    }
+
+    @Test
+    void applyProfileWithoutNameLeavesPetNamePropertyUntouched() {
+        JsonObject json = new JsonObject();
+        json.add(TractiveBindingConstants.FIELD_DETAILS, new JsonObject());
+
+        handler.applyProfile(json);
+
+        verify(thing, never()).setProperty(eq(TractiveBindingConstants.PROPERTY_PET_NAME), any());
     }
 }

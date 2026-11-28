@@ -194,7 +194,13 @@ public class TractiveBindingConstants {
      * {@code tracker/{trackerId}} object) updates it to the confirmed value.
      */
     public static final String CHANNEL_BATTERY_SAVE_MODE = "device-info#battery-save-mode";
-
+    /**
+     * Channel ID for the tracker's configured live-tracking duration ({@code custom_lt_timeout}). Read/write, but
+     * writable only for the tracker's owner account -- see {@link #PROPERTY_TRACKER_READ_ONLY}. It is fetched with
+     * the rest of the {@code device-info} group, and Tractive leaves it out of its response until it has been set
+     * once. A write's response (a full {@code tracker/{trackerId}} object) updates it to the confirmed value.
+     */
+    public static final String CHANNEL_LIVE_TRACKING_DURATION = "device-info#live-tracking-duration";
     /** Channel ID for the buzzer Switch. */
     public static final String CHANNEL_BUZZER = "commands#buzzer";
     /** Channel ID for the LED Switch. */
@@ -293,7 +299,12 @@ public class TractiveBindingConstants {
     public static final String CHANNEL_SEPARATION_PHASE_ONGOING = "health#separation-phase-ongoing";
     /** Channel ID for when the current separation-anxiety monitoring phase started; undefined while none is ongoing. */
     public static final String CHANNEL_SEPARATION_PHASE_STARTED_AT = "health#separation-phase-started-at";
-
+    /**
+     * Channel ID for the day's activity-state timeline: the {@code stateTimeline.segments} array as compact JSON,
+     * one element per {@code ACTIVE}, {@code REST} or {@code SLEEP} stretch. Tractive serves it only intermittently,
+     * so the channel is {@code NULL} whenever it reports none.
+     */
+    public static final String CHANNEL_STATE_TIMELINE = "health#state-timeline";
     /** Channel ID for bark status (e.g. {@code NORMAL}, {@code ELEVATED}). */
     public static final String CHANNEL_BARK = "dog#bark";
     /**
@@ -309,6 +320,11 @@ public class TractiveBindingConstants {
     public static final String PROPERTY_BREED_IDS = "breedIds";
     /** Thing property name for the pet's sex. Only refreshed at Thing setup or via {@code refreshProfile()}. */
     public static final String PROPERTY_GENDER = "gender";
+    /**
+     * Thing property name for the pet's name, as entered in the Tractive app. Only refreshed at Thing setup or via
+     * {@code refreshProfile()}.
+     */
+    public static final String PROPERTY_PET_NAME = "petName";
     /**
      * Thing property name for the pet's date of birth. Only refreshed at Thing setup or via {@code refreshProfile()}.
      */
@@ -633,6 +649,12 @@ public class TractiveBindingConstants {
      */
     public static final String FIELD_BATTERY_SAVE_MODE = "battery_save_mode";
     /**
+     * JSON field name for the tracker's configured live-tracking duration in seconds, in {@code tracker/{trackerId}};
+     * absent until it has been set once. Written through {@code PUT tracker/{trackerId}/lt_timeout}, whose request
+     * body uses {@link #FIELD_TIMEOUT} instead.
+     */
+    public static final String FIELD_CUSTOM_LT_TIMEOUT = "custom_lt_timeout";
+    /**
      * JSON field name for the real-time channel's equivalent of {@link #FIELD_STATE_REASON} (same meaning, different
      * key). Gates the buzzer auto-off prediction.
      */
@@ -642,7 +664,6 @@ public class TractiveBindingConstants {
      * power-saving zone (radio may be dormant).
      */
     public static final String VALUE_STATE_REASON_POWER_SAVING = "POWER_SAVING";
-
     /** JSON field name for the nested prioritized-zone object in a {@link #MESSAGE_TRACKER_STATUS} push. */
     public static final String FIELD_PRIORITIZED_ZONE = "prioritized_zone";
     /** JSON field name for a zone's kind, inside {@link #FIELD_PRIORITIZED_ZONE}. */
@@ -744,12 +765,15 @@ public class TractiveBindingConstants {
     public static final String FIELD_IS_PHASE_ONGOING = "isPhaseOngoing";
     /** JSON field name for when the current separation phase started, inside {@link #FIELD_SEPARATION_PHASE_STATUS}. */
     public static final String FIELD_PHASE_STARTED_AT = "phaseStartedAt";
-
+    /** JSON field name for the day's activity-state timeline in a health/overview response; may be JSON null. */
+    public static final String FIELD_STATE_TIMELINE = "stateTimeline";
+    /** JSON field name for the list of timeline segments, inside {@link #FIELD_STATE_TIMELINE}. */
+    public static final String FIELD_SEGMENTS = "segments";
     /** JSON field name linking a pet ({@code trackable_object}) back to its tracker ID. */
     public static final String FIELD_DEVICE_ID = "device_id";
     /** JSON field name for the nested pet details object in a {@code trackable_object} response. */
     public static final String FIELD_DETAILS = "details";
-    /** JSON field name for the pet's name, used in discovery result labels. */
+    /** JSON field name for the pet's name, used in discovery result labels and the {@code petName} property. */
     public static final String FIELD_NAME = "name";
     /** JSON field name for the pet's sex, inside {@link #FIELD_DETAILS}. */
     public static final String FIELD_GENDER = "gender";
@@ -926,7 +950,8 @@ public class TractiveBindingConstants {
      * URL path segment to stop a separation-anxiety monitoring phase ({@code PUT pet/{petId}/separation/phase/stop}).
      */
     public static final String SEPARATION_PHASE_STOP = "stop";
-
+    /** URL path segment of the live-tracking duration write ({@code PUT tracker/{trackerId}/lt_timeout}). */
+    public static final String LT_TIMEOUT_PATH = "lt_timeout";
     /** HTTP header carrying the Tractive API client ID ({@link #API_CLIENT_ID}) on every request. */
     public static final String HEADER_TRACTIVE_CLIENT = "x-tractive-client";
     /** HTTP header carrying the authenticated user ID on every request. */
