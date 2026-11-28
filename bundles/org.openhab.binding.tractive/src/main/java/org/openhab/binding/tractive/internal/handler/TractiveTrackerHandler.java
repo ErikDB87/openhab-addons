@@ -32,10 +32,10 @@ import java.util.function.Supplier;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
+import org.eclipse.jetty.client.ContentResponse;
 import org.eclipse.jetty.client.HttpClient;
-import org.eclipse.jetty.client.api.ContentResponse;
-import org.eclipse.jetty.client.api.Request;
-import org.eclipse.jetty.client.util.StringContentProvider;
+import org.eclipse.jetty.client.Request;
+import org.eclipse.jetty.client.StringRequestContent;
 import org.eclipse.jetty.http.HttpMethod;
 import org.eclipse.jetty.http.HttpStatus;
 import org.openhab.binding.tractive.internal.TractiveStateDescriptionProvider;
@@ -475,6 +475,48 @@ public abstract class TractiveTrackerHandler extends BaseThingHandler implements
     }
 
     /**
+     * Sets the tracker's live-tracking duration: {@code PUT tracker/{trackerId}/lt_timeout} with body
+     * {@code {"timeout": <seconds>}}. Only the tracker's owner account may do this -- Tractive rejects a shared
+     * account with HTTP 403 / code 8006. Like {@link #setPetDetailField}, this checks the {@code trackerReadOnly}
+     * property first and sends nothing for a read-only account: the channel is also marked read-only per account via
+     * {@link TractiveStateDescriptionProvider} (see {@link #applyTrackerDetails}), but that is only a UI hint which
+     * openHAB core does not enforce when it dispatches a command. The HTTP response is the full
+     * {@code tracker/{trackerId}} object, so the channel is updated to the confirmed value straight from it.
+     * Consumes a shared {@code graph.tractive.com} rate-limit token, same as {@link #setBatterySaveMode}.
+     */
+    protected void setLiveTrackingDuration(HttpClient httpClient, TractiveAccountHandler bridge,
+            QuantityType<?> seconds) {
+        if ("true".equalsIgnoreCase(thing.getProperties().get(PROPERTY_TRACKER_READ_ONLY))) {
+            logger.warn("Not writing {}: this account only has shared/read-only access to this tracker",
+                    CHANNEL_LIVE_TRACKING_DURATION);
+            return;
+        }
+        long timeoutSeconds = Math.round(seconds.doubleValue());
+        SharedRateLimitBucket graphBucket = bridge.getGraphApiRateLimitBucket();
+        boolean tokenWasAvailable = graphBucket.tryConsume();
+        JsonObject body = new JsonObject();
+        body.addProperty(FIELD_TIMEOUT, timeoutSeconds);
+        String url = API_BASE_URL + "tracker/" + trackerId + "/" + LT_TIMEOUT_PATH;
+        ContentResponse response = sendWithReauth(bridge, httpClient, url, HttpMethod.PUT, gson.toJson(body),
+                "Set live-tracking duration " + timeoutSeconds, tokenWasAvailable ? graphBucket : null);
+        if (response == null) {
+            logger.warn("Set live-tracking duration {} could not be completed", timeoutSeconds);
+            return;
+        }
+        if (response.getStatus() != HttpStatus.OK_200) {
+            logger.warn("Set live-tracking duration {} returned HTTP {}: {}", timeoutSeconds, response.getStatus(),
+                    response.getContentAsString());
+            return;
+        }
+        logger.trace("Set live-tracking duration {} → {}", timeoutSeconds, response.getContentAsString());
+        bumpLastContact();
+        JsonObject json = gson.fromJson(response.getContentAsString(), JsonObject.class);
+        if (json != null) {
+            applyLiveTrackingDuration(json);
+        }
+    }
+
+    /**
      * Starts or stops a separation-anxiety monitoring phase for the tracked pet: an empty-body
      * {@code PUT pet/{petId}/separation/phase/start|stop} on the {@code aps-api.tractive.com} health host -- a
      * different host from the buzzer/LED/live-tracking commands and from {@link #sendCommand}, so no
@@ -795,17 +837,22 @@ public abstract class TractiveTrackerHandler extends BaseThingHandler implements
     /**
      * Applies a {@code tracker/{trackerId}} payload. The descriptive fields ({@code model_number},
      * {@code hw_edition}, {@code fw_version}, {@code geofence_sensitivity}) become Thing properties, not Channels
-     * -- see {@link #applyDeviceInfoProperties}. {@code battery-save-mode} (via {@link #applyBatterySaveMode}) is a
-     * mutable Channel written on every call. The Tracker Status fields below are only ever written once, on the
-     * very first successful call -- checked via {@link #trackerDetailsGuard}{@code .getCached()} being {@code null}
-     * rather than a dedicated field, since the guard already distinguishes "never succeeded" from "succeeded at
-     * least once." That only works because the caller applies before caching, so this check still sees the
-     * pre-this-call state.
+     * -- see {@link #applyDeviceInfoProperties}. {@code battery-save-mode} (via {@link #applyBatterySaveMode}) and
+     * {@code live-tracking-duration} (via {@link #applyLiveTrackingDuration}) are mutable Channels written on every
+     * call. The Tracker Status fields below are only ever written once, on the very first successful call -- checked
+     * via {@link #trackerDetailsGuard}{@code .getCached()} being {@code null} rather than a dedicated field, since the
+     * guard already distinguishes "never succeeded" from "succeeded at least once." That only works because the caller
+     * applies before caching, so this check still sees the pre-this-call state.
      */
     private void applyTrackerDetails(JsonObject json) {
         applyDeviceInfoProperties(json);
         updatePowerSavingFlag(json, FIELD_STATE_REASON);
         applyBatterySaveMode(json);
+        applyLiveTrackingDuration(json);
+        boolean trackerReadOnly = json.has(FIELD_READ_ONLY) && !json.get(FIELD_READ_ONLY).isJsonNull()
+                && json.get(FIELD_READ_ONLY).getAsBoolean();
+        stateDescriptionProvider.setReadOnly(new ChannelUID(thing.getUID(), CHANNEL_LIVE_TRACKING_DURATION),
+                trackerReadOnly);
 
         if (trackerDetailsGuard.getCached() != null) {
             return;
@@ -823,17 +870,18 @@ public abstract class TractiveTrackerHandler extends BaseThingHandler implements
     }
 
     /**
-     * Whether any channel {@link #pollTrackerDetails} still writes -- {@code battery-save-mode} or one of the
-     * seed-once Tracker Status channels -- is linked. Once the first poll has seeded the Thing properties and
-     * Tracker Status, later polls skip the whole REST call unless this is true, mirroring the same-purpose check
-     * in {@link #pollHwReport}/{@link #pollPositionReport}/{@link #pollHealthOverview}.
+     * Whether any channel {@link #pollTrackerDetails} still writes -- {@code battery-save-mode},
+     * {@code live-tracking-duration} or one of the seed-once Tracker Status channels -- is linked. Once the first
+     * poll has seeded the Thing properties and Tracker Status, later polls skip the whole REST call unless this is
+     * true, mirroring the same-purpose check in
+     * {@link #pollHwReport}/{@link #pollPositionReport}/{@link #pollHealthOverview}.
      */
     private boolean isAnyTrackerDetailsChannelLinked() {
-        return isLinked(CHANNEL_BATTERY_SAVE_MODE) || isLinked(CHANNEL_TRACKER_STATE)
-                || isLinked(CHANNEL_CHARGING_STATE) || isLinked(CHANNEL_BATTERY_STATE)
-                || isLinked(CHANNEL_TRACKER_STATE_REASON) || isLinked(CHANNEL_ZONE_ID) || isLinked(CHANNEL_ZONE_TYPE)
-                || isLinked(CHANNEL_ZONE_ENTERED_AT) || isLinked(CHANNEL_ZONE_LAST_SEEN_AT)
-                || isLinked(CHANNEL_POWER_SAVING_ZONE_ID);
+        return isLinked(CHANNEL_BATTERY_SAVE_MODE) || isLinked(CHANNEL_LIVE_TRACKING_DURATION)
+                || isLinked(CHANNEL_TRACKER_STATE) || isLinked(CHANNEL_CHARGING_STATE)
+                || isLinked(CHANNEL_BATTERY_STATE) || isLinked(CHANNEL_TRACKER_STATE_REASON)
+                || isLinked(CHANNEL_ZONE_ID) || isLinked(CHANNEL_ZONE_TYPE) || isLinked(CHANNEL_ZONE_ENTERED_AT)
+                || isLinked(CHANNEL_ZONE_LAST_SEEN_AT) || isLinked(CHANNEL_POWER_SAVING_ZONE_ID);
     }
 
     /**
@@ -926,6 +974,24 @@ public abstract class TractiveTrackerHandler extends BaseThingHandler implements
         if (isLinked(CHANNEL_BATTERY_SAVE_MODE) && json.has(FIELD_BATTERY_SAVE_MODE)
                 && !json.get(FIELD_BATTERY_SAVE_MODE).isJsonNull()) {
             updateState(CHANNEL_BATTERY_SAVE_MODE, OnOffType.from(json.get(FIELD_BATTERY_SAVE_MODE).getAsBoolean()));
+        }
+    }
+
+    /**
+     * Updates {@link #CHANNEL_LIVE_TRACKING_DURATION} from a {@code tracker/{trackerId}} payload -- from either the
+     * device-info poll (via {@link #applyTrackerDetails}) or the response to a {@link #setLiveTrackingDuration}
+     * write. {@code custom_lt_timeout} is absent until the duration has been set once, which leaves the channel
+     * untouched; an explicit JSON null sets it to {@link UnDefType#NULL}.
+     */
+    private void applyLiveTrackingDuration(JsonObject json) {
+        JsonElement el = json.get(FIELD_CUSTOM_LT_TIMEOUT);
+        if (el == null || !isLinked(CHANNEL_LIVE_TRACKING_DURATION)) {
+            return;
+        }
+        if (el.isJsonNull()) {
+            updateState(CHANNEL_LIVE_TRACKING_DURATION, UnDefType.NULL);
+        } else {
+            updateState(CHANNEL_LIVE_TRACKING_DURATION, new QuantityType<>(el.getAsInt(), Units.SECOND));
         }
     }
 
@@ -1372,6 +1438,7 @@ public abstract class TractiveTrackerHandler extends BaseThingHandler implements
         putOrClearStringProperty(PROPERTY_WALK_SHARING_CONSENT, json, FIELD_IS_WALK_SHARING_CONSENT_PROVIDED);
         if (json.has(FIELD_DETAILS) && json.get(FIELD_DETAILS).isJsonObject()) {
             JsonObject details = json.get(FIELD_DETAILS).getAsJsonObject();
+            putStringProperty(props, PROPERTY_PET_NAME, details, FIELD_NAME);
             putStringProperty(props, PROPERTY_GENDER, details, FIELD_GENDER);
             putEpochStringProperty(props, PROPERTY_BIRTHDAY, details, FIELD_BIRTHDAY);
             if (isLinked(CHANNEL_HEIGHT) && details.has(FIELD_HEIGHT) && !details.get(FIELD_HEIGHT).isJsonNull()) {
@@ -1727,7 +1794,7 @@ public abstract class TractiveTrackerHandler extends BaseThingHandler implements
         Supplier<Request> requestFactory = () -> {
             Request request = httpClient.newRequest(url).method(method);
             if (body != null) {
-                request.content(new StringContentProvider(body, StandardCharsets.UTF_8));
+                request.body(new StringRequestContent(CONTENT_TYPE_JSON, body, StandardCharsets.UTF_8));
             }
             return bridge.addAuthHeaders(request);
         };

@@ -28,8 +28,8 @@ import java.util.function.Consumer;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jetty.client.HttpClient;
-import org.eclipse.jetty.client.api.Response;
-import org.eclipse.jetty.client.util.InputStreamResponseListener;
+import org.eclipse.jetty.client.InputStreamResponseListener;
+import org.eclipse.jetty.client.Response;
 import org.eclipse.jetty.http.HttpMethod;
 import org.eclipse.jetty.http.HttpStatus;
 import org.slf4j.Logger;
@@ -76,10 +76,12 @@ public class TractiveChannelListener {
         lastKeepAliveMs.set(System.currentTimeMillis());
 
         InputStreamResponseListener streamListener = new InputStreamResponseListener();
-        httpClient.newRequest(CHANNEL_URL).method(HttpMethod.POST).header(HEADER_TRACTIVE_CLIENT, API_CLIENT_ID)
-                .header(HEADER_TRACTIVE_USER, userId).header(HEADER_AUTHORIZATION, AUTH_BEARER_PREFIX + accessToken)
-                .header(HEADER_CONTENT_TYPE, CONTENT_TYPE_JSON).timeout(0, TimeUnit.SECONDS)
-                .idleTimeout(KEEP_ALIVE_TIMEOUT_MS + 5_000, TimeUnit.MILLISECONDS).send(streamListener);
+        httpClient.newRequest(CHANNEL_URL).method(HttpMethod.POST)
+                .headers(h -> h.put(HEADER_TRACTIVE_CLIENT, API_CLIENT_ID).put(HEADER_TRACTIVE_USER, userId)
+                        .put(HEADER_AUTHORIZATION, AUTH_BEARER_PREFIX + accessToken)
+                        .put(HEADER_CONTENT_TYPE, CONTENT_TYPE_JSON))
+                .timeout(0, TimeUnit.SECONDS).idleTimeout(KEEP_ALIVE_TIMEOUT_MS + 5_000, TimeUnit.MILLISECONDS)
+                .send(streamListener);
 
         Response response;
         try {

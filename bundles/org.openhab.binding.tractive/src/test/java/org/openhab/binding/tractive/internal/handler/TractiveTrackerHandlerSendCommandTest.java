@@ -16,18 +16,18 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import java.nio.ByteBuffer;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.TimeoutException;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.eclipse.jetty.client.ContentResponse;
 import org.eclipse.jetty.client.HttpClient;
-import org.eclipse.jetty.client.api.ContentProvider;
-import org.eclipse.jetty.client.api.ContentResponse;
-import org.eclipse.jetty.client.api.Request;
+import org.eclipse.jetty.client.Request;
 import org.eclipse.jetty.http.HttpMethod;
 import org.eclipse.jetty.http.HttpStatus;
+import org.eclipse.jetty.io.Content;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,6 +41,7 @@ import org.openhab.core.library.types.DateTimeType;
 import org.openhab.core.library.types.OnOffType;
 import org.openhab.core.library.types.QuantityType;
 import org.openhab.core.library.unit.SIUnits;
+import org.openhab.core.library.unit.Units;
 import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingUID;
@@ -91,7 +92,7 @@ class TractiveTrackerHandlerSendCommandTest {
         lenient().when(bridge.getHttpClient()).thenReturn(httpClient);
         lenient().when(httpClient.newRequest(anyString())).thenReturn(request);
         lenient().when(request.method(any(HttpMethod.class))).thenReturn(request);
-        lenient().when(request.content(any())).thenReturn(request);
+        lenient().when(request.body(any())).thenReturn(request);
         lenient().when(bridge.addAuthHeaders(request)).thenReturn(request);
         lenient().when(request.send()).thenReturn(response);
 
@@ -174,7 +175,7 @@ class TractiveTrackerHandlerSendCommandTest {
         verify(httpClient).newRequest(urlCaptor.capture());
         assertTrue(urlCaptor.getValue().endsWith("tracker/" + SAMSON_TRACKER_ID + "/battery_save_mode"));
         verify(request).method(HttpMethod.POST);
-        verify(request).content(any());
+        verify(request).body(any());
     }
 
     @Test
@@ -210,7 +211,7 @@ class TractiveTrackerHandlerSendCommandTest {
         assertTrue(urlCaptor.getValue().contains("aps-api.tractive.com"));
         assertTrue(urlCaptor.getValue().endsWith("/pet/" + SAMSON_PET_ID + "/separation/phase/start"));
         verify(request).method(HttpMethod.PUT);
-        verify(request, never()).content(any());
+        verify(request, never()).body(any());
     }
 
     @Test
@@ -230,13 +231,9 @@ class TractiveTrackerHandlerSendCommandTest {
             + "\"birthday\":630669600,\"height\":0.56,\"weight\":21000,\"chip_id\":null,\"neutered\":true,"
             + "\"lim\":null,\"instagram_username\":null}}";
 
-    /** Decodes a Jetty {@link ContentProvider}'s buffered bytes back to a String, to inspect a captured PUT body. */
-    private static String contentAsString(ContentProvider provider) {
-        StringBuilder sb = new StringBuilder();
-        for (ByteBuffer buffer : provider) {
-            sb.append(StandardCharsets.UTF_8.decode(buffer.duplicate()));
-        }
-        return sb.toString();
+    /** Reads a captured Jetty request body back to a String, to inspect a sent PUT body. */
+    private static String contentAsString(Request.Content content) throws IOException {
+        return Content.Source.asString(content, StandardCharsets.UTF_8);
     }
 
     @Test
@@ -254,8 +251,8 @@ class TractiveTrackerHandlerSendCommandTest {
         assertTrue(urlCaptor.getAllValues().get(1).endsWith("pet_detail/detail123"));
         verify(request).method(HttpMethod.PUT);
 
-        ArgumentCaptor<ContentProvider> bodyCaptor = ArgumentCaptor.forClass(ContentProvider.class);
-        verify(request).content(bodyCaptor.capture());
+        ArgumentCaptor<Request.Content> bodyCaptor = ArgumentCaptor.forClass(Request.Content.class);
+        verify(request).body(bodyCaptor.capture());
         JsonObject body = JsonParser.parseString(contentAsString(bodyCaptor.getValue())).getAsJsonObject();
         assertAll(() -> assertEquals(0.60, body.get("height").getAsDouble()),
                 () -> assertEquals("v-old", body.get("_version").getAsString()),
@@ -328,5 +325,57 @@ class TractiveTrackerHandlerSendCommandTest {
 
         verify(callback).stateUpdated(eq(new ChannelUID(THING_UID, TractiveBindingConstants.CHANNEL_WEIGHT)),
                 eq(newWeight));
+    }
+
+    @Test
+    void setLiveTrackingDurationPutsTimeoutBodyToLtTimeoutUrl() throws Exception {
+        when(response.getStatus()).thenReturn(HttpStatus.OK_200);
+        when(response.getContentAsString()).thenReturn("{\"custom_lt_timeout\":900}");
+
+        handler.setLiveTrackingDuration(httpClient, bridge, new QuantityType<>(900, Units.SECOND));
+
+        ArgumentCaptor<String> urlCaptor = ArgumentCaptor.forClass(String.class);
+        verify(httpClient).newRequest(urlCaptor.capture());
+        assertTrue(urlCaptor.getValue().endsWith("tracker/" + SAMSON_TRACKER_ID + "/lt_timeout"));
+        verify(request).method(HttpMethod.PUT);
+        ArgumentCaptor<Request.Content> bodyCaptor = ArgumentCaptor.forClass(Request.Content.class);
+        verify(request).body(bodyCaptor.capture());
+        JsonObject body = JsonParser.parseString(contentAsString(bodyCaptor.getValue())).getAsJsonObject();
+        assertEquals(900, body.get("timeout").getAsInt());
+        assertEquals(1, body.size());
+    }
+
+    @Test
+    void setLiveTrackingDurationAppliesConfirmedValueFromResponse() throws Exception {
+        when(response.getStatus()).thenReturn(HttpStatus.OK_200);
+        when(response.getContentAsString()).thenReturn("{\"custom_lt_timeout\":900}");
+
+        handler.setLiveTrackingDuration(httpClient, bridge, new QuantityType<>(900, Units.SECOND));
+
+        verify(callback).stateUpdated(
+                eq(new ChannelUID(THING_UID, TractiveBindingConstants.CHANNEL_LIVE_TRACKING_DURATION)),
+                eq(new QuantityType<>(900, Units.SECOND)));
+    }
+
+    @Test
+    void setLiveTrackingDurationSkipsHttpCallWhenTrackerIsReadOnly() throws Exception {
+        when(thing.getProperties()).thenReturn(Map.of(TractiveBindingConstants.PROPERTY_TRACKER_READ_ONLY, "true"));
+
+        handler.setLiveTrackingDuration(httpClient, bridge, new QuantityType<>(900, Units.SECOND));
+
+        verify(httpClient, never()).newRequest(anyString());
+        verify(callback, never()).stateUpdated(
+                eq(new ChannelUID(THING_UID, TractiveBindingConstants.CHANNEL_LIVE_TRACKING_DURATION)), any());
+    }
+
+    @Test
+    void setLiveTrackingDurationNon2xxDoesNotUpdateChannel() throws Exception {
+        when(response.getStatus()).thenReturn(HttpStatus.FORBIDDEN_403);
+        when(response.getContentAsString()).thenReturn("{\"code\":8006}");
+
+        handler.setLiveTrackingDuration(httpClient, bridge, new QuantityType<>(900, Units.SECOND));
+
+        verify(callback, never()).stateUpdated(
+                eq(new ChannelUID(THING_UID, TractiveBindingConstants.CHANNEL_LIVE_TRACKING_DURATION)), any());
     }
 }
