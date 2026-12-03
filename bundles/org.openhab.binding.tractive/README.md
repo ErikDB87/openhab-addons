@@ -362,7 +362,7 @@ Bridge tractive:account:gert "Tractive Account" [email="gert@hetdorp.vl", passwo
 
 ```java
 Location      samson_Location              "Samson Location"                         ["GeoLocation", "Measurement"]  { channel="tractive:dog-6:gert:samson:position#location" }
-DateTime      samson_LastPositionTime      "Samson Last Position Update"             ["Point", "Timestamp"]          { channel="tractive:dog-6:gert:samson:position#last-position-time" }
+DateTime      samson_LastPositionTime      "Samson Last Position Update"             ["Status", "Timestamp"]         { channel="tractive:dog-6:gert:samson:position#last-position-time" }
 Number:Speed  samson_Speed                 "Samson Speed"                            ["Measurement", "Speed"]        { channel="tractive:dog-6:gert:samson:position#speed", unit="km/h" }
 String        samson_SensorUsed            "Samson Sensor"                           ["Point"]                       { channel="tractive:dog-6:gert:samson:position#sensor-used" }
 Number:Length samson_Accuracy              "Samson Accuracy"                         ["Point"]                       { channel="tractive:dog-6:gert:samson:position#position-accuracy" }
@@ -378,33 +378,33 @@ String        samson_TrackerState          "Samson Tracker State"               
 String        samson_TrackerStateReason    "Samson State Reason"                     ["Point"]                       { channel="tractive:dog-6:gert:samson:tracker-status#tracker-state-reason" }
 String        samson_ZoneType              "Samson Zone Type"                        ["Point"]                       { channel="tractive:dog-6:gert:samson:tracker-status#zone-type" }
 String        samson_ZoneId                "Samson Zone ID"                          ["Point"]                       { channel="tractive:dog-6:gert:samson:tracker-status#zone-id" }
-DateTime      samson_ZoneEnteredAt         "Samson Zone Entered At"                  ["Point", "Timestamp"]          { channel="tractive:dog-6:gert:samson:tracker-status#zone-entered-at" }
-DateTime      samson_ZoneLastSeenAt        "Samson Zone Last Seen At"                ["Point", "Timestamp"]          { channel="tractive:dog-6:gert:samson:tracker-status#zone-last-seen-at" }
+DateTime      samson_ZoneEnteredAt         "Samson Zone Entered At"                  ["Status", "Timestamp"]         { channel="tractive:dog-6:gert:samson:tracker-status#zone-entered-at" }
+DateTime      samson_ZoneLastSeenAt        "Samson Zone Last Seen At"                ["Status", "Timestamp"]         { channel="tractive:dog-6:gert:samson:tracker-status#zone-last-seen-at" }
 String        samson_PowerSavingZoneId     "Samson Power Saving Zone ID"             ["Point"]                       { channel="tractive:dog-6:gert:samson:tracker-status#power-saving-zone-id" }
 String        samson_SubscriptionStatus    "Samson Subscription Status"              ["Point"]                       { channel="tractive:dog-6:gert:samson:device-info#subscription-status" }
-DateTime      samson_SubscriptionValidTo   "Samson Subscription Valid To"            ["Point", "Timestamp"]          { channel="tractive:dog-6:gert:samson:device-info#subscription-valid-to" }
+DateTime      samson_SubscriptionValidTo   "Samson Subscription Valid To"            ["Status", "Timestamp"]         { channel="tractive:dog-6:gert:samson:device-info#subscription-valid-to" }
 Switch        samson_BatterySaveMode       "Samson Battery Save Mode"                ["Switch"]                      { channel="tractive:dog-6:gert:samson:device-info#battery-save-mode" }
 Number:Time   samson_LiveTrackingDuration  "Samson Live Tracking Duration"           ["Setpoint", "Duration"]        { channel="tractive:dog-6:gert:samson:device-info#live-tracking-duration" }
-DateTime      samson_LastContact           "Samson Last Contact"                     ["Point", "Timestamp"]          { channel="tractive:dog-6:gert:samson:tracker-status#last-contact" }
+DateTime      samson_LastContact           "Samson Last Contact"                     ["Status", "Timestamp"]         { channel="tractive:dog-6:gert:samson:tracker-status#last-contact" }
 
 Switch        samson_Buzzer                "Samson Buzzer"                           ["Control"]                     { channel="tractive:dog-6:gert:samson:commands#buzzer" }
 Number:Time   samson_BuzzerTimeout         "Samson Buzzer Timeout"                   ["Duration", "Measurement"]     { channel="tractive:dog-6:gert:samson:commands#buzzer-timeout" }
 Number:Time   samson_BuzzerRemaining       "Samson Buzzer Remaining"                 ["Duration", "Measurement"]     { channel="tractive:dog-6:gert:samson:commands#buzzer-remaining" }
 Switch        samson_BuzzerPending         "Samson Buzzer Pending"                   ["Point"]                       { channel="tractive:dog-6:gert:samson:commands#buzzer-pending" }
 Switch        samson_BuzzerReconnecting    "Samson Buzzer Reconnecting"              ["Point"]                       { channel="tractive:dog-6:gert:samson:commands#buzzer-reconnecting" }
-DateTime      samson_BuzzerStartedAt       "Samson Buzzer Started At"                ["Point", "Timestamp"]          { channel="tractive:dog-6:gert:samson:commands#buzzer-started-at" }
+DateTime      samson_BuzzerStartedAt       "Samson Buzzer Started At"                ["Status", "Timestamp"]         { channel="tractive:dog-6:gert:samson:commands#buzzer-started-at" }
 Switch        samson_LED                   "Samson LED"                    <light>   ["Control", "Light"]            { channel="tractive:dog-6:gert:samson:commands#led" }
 Number:Time   samson_LedTimeout            "Samson LED Timeout"                      ["Duration", "Measurement"]     { channel="tractive:dog-6:gert:samson:commands#led-timeout" }
 Number:Time   samson_LedRemaining          "Samson LED Remaining"                    ["Duration", "Measurement"]     { channel="tractive:dog-6:gert:samson:commands#led-remaining" }
 Switch        samson_LedPending            "Samson LED Pending"                      ["Point"]                       { channel="tractive:dog-6:gert:samson:commands#led-pending" }
 Switch        samson_LedReconnecting       "Samson LED Reconnecting"                 ["Point"]                       { channel="tractive:dog-6:gert:samson:commands#led-reconnecting" }
-DateTime      samson_LedStartedAt          "Samson LED Started At"                   ["Point", "Timestamp"]          { channel="tractive:dog-6:gert:samson:commands#led-started-at" }
+DateTime      samson_LedStartedAt          "Samson LED Started At"                   ["Status", "Timestamp"]         { channel="tractive:dog-6:gert:samson:commands#led-started-at" }
 Switch        samson_LiveTracking          "Samson Live Tracking"                    ["Control"]                     { channel="tractive:dog-6:gert:samson:commands#live-tracking" }
 Number:Time   samson_LiveTrackingTimeout   "Samson Live Tracking Timeout"            ["Duration", "Measurement"]     { channel="tractive:dog-6:gert:samson:commands#live-tracking-timeout" }
 Number:Time   samson_LiveTrackingRemaining "Samson Live Tracking Remaining"          ["Duration", "Measurement"]     { channel="tractive:dog-6:gert:samson:commands#live-tracking-remaining" }
 Switch        samson_LiveTrackingPending   "Samson Live Tracking Pending"            ["Point"]                       { channel="tractive:dog-6:gert:samson:commands#live-tracking-pending" }
 Switch        samson_LiveTrackingReconnecting "Samson Live Tracking Reconnecting"    ["Point"]                       { channel="tractive:dog-6:gert:samson:commands#live-tracking-reconnecting" }
-DateTime      samson_LiveTrackingStartedAt "Samson Live Tracking Started At"         ["Point", "Timestamp"]          { channel="tractive:dog-6:gert:samson:commands#live-tracking-started-at" }
+DateTime      samson_LiveTrackingStartedAt "Samson Live Tracking Started At"         ["Status", "Timestamp"]         { channel="tractive:dog-6:gert:samson:commands#live-tracking-started-at" }
 
 Number:Time   samson_ActiveTime            "Samson Active"                           ["Duration", "Measurement"]     { channel="tractive:dog-6:gert:samson:health#activity-recorded", unit="s" }
 Number:Time   samson_ActivityGoal          "Samson Goal"                             ["Duration", "Measurement"]     { channel="tractive:dog-6:gert:samson:health#activity-goal", unit="s" }
@@ -414,7 +414,7 @@ Number:Time   samson_Calm                  "Samson Calm"                        
 String        samson_HeartRate             "Samson Heart Rate Status"                ["Point"]                       { channel="tractive:dog-6:gert:samson:health#resting-heart-rate-status" }
 String        samson_RespRate              "Samson Respiratory Rate Status"          ["Point"]                       { channel="tractive:dog-6:gert:samson:health#resting-respiratory-rate-status" }
 Number        samson_HealthAlerts          "Samson Health Alerts"                    ["Point"]                       { channel="tractive:dog-6:gert:samson:health#unseen-health-alerts" }
-DateTime      samson_ActivitySyncedAt      "Samson Activity Synced At"               ["Point", "Timestamp"]          { channel="tractive:dog-6:gert:samson:health#activity-synced-at" }
+DateTime      samson_ActivitySyncedAt      "Samson Activity Synced At"               ["Status", "Timestamp"]         { channel="tractive:dog-6:gert:samson:health#activity-synced-at" }
 String        samson_Scratch               "Samson Scratch Status"                   ["Point"]                       { channel="tractive:dog-6:gert:samson:health#scratch" }
 String        samson_HourlyActivity        "Samson Hourly Activity Distribution"     ["Point"]                       { channel="tractive:dog-6:gert:samson:health#activity-hourly-distribution" }
 Number        samson_HeartRateDayOffset    "Samson Heart Rate Day Offset"            ["Point"]                       { channel="tractive:dog-6:gert:samson:health#resting-heart-rate-day-offset" }
@@ -422,7 +422,7 @@ Number        samson_RespRateDayOffset     "Samson Respiratory Rate Day Offset" 
 Number        samson_ScratchDayOffset      "Samson Scratch Day Offset"               ["Point"]                       { channel="tractive:dog-6:gert:samson:health#scratch-day-offset" }
 String        samson_AssociatedReports     "Samson Associated Report Types"          ["Point"]                       { channel="tractive:dog-6:gert:samson:health#associated-report-types" }
 Switch        samson_SeparationOngoing     "Samson Separation Phase Ongoing"         ["Switch"]                      { channel="tractive:dog-6:gert:samson:health#separation-phase-ongoing" }
-DateTime      samson_SeparationStartedAt   "Samson Separation Phase Started At"      ["Point", "Timestamp"]          { channel="tractive:dog-6:gert:samson:health#separation-phase-started-at" }
+DateTime      samson_SeparationStartedAt   "Samson Separation Phase Started At"      ["Status", "Timestamp"]         { channel="tractive:dog-6:gert:samson:health#separation-phase-started-at" }
 String        samson_StateTimeline         "Samson State Timeline"                   ["Point"]                       { channel="tractive:dog-6:gert:samson:health#state-timeline" }
 
 String        samson_Bark                  "Samson Bark Status"                      ["Point"]                       { channel="tractive:dog-6:gert:samson:dog#bark" }
@@ -431,7 +431,7 @@ Number        samson_BarkDayOffset         "Samson Bark Day Offset"             
 Number:Length samson_Height                "Samson Height"                           ["Point"]                       { channel="tractive:dog-6:gert:samson:profile#height" }
 Number:Mass   samson_Weight                "Samson Weight"                           ["Point"]                       { channel="tractive:dog-6:gert:samson:profile#weight", unit="kg", stateDescription=""[pattern="%.1f %unit%"] }
 Location      samson_HomeLocation          "Samson Home Location"                    ["GeoLocation", "Measurement"]  { channel="tractive:dog-6:gert:samson:profile#home-location" }
-DateTime      samson_ProfileLastUpdated    "Samson Profile Last Updated"             ["Point", "Timestamp"]          { channel="tractive:dog-6:gert:samson:profile#last-updated" }
+DateTime      samson_ProfileLastUpdated    "Samson Profile Last Updated"             ["Status", "Timestamp"]         { channel="tractive:dog-6:gert:samson:profile#last-updated" }
 ```
 
 ### `tractive.rules`

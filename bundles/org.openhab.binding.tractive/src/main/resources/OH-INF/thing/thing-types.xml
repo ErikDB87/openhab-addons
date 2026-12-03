@@ -221,7 +221,8 @@
 		<label>Last Position Time</label>
 		<description>Time of the most recent position report</description>
 		<tags>
-			<tag>Timestamp</tag>
+			<point>Status</point>
+			<property>Timestamp</property>
 		</tags>
 		<state readOnly="true"/>
 	</channel-type>
@@ -231,8 +232,8 @@
 		<label>Speed</label>
 		<description>Current movement speed (null when stationary)</description>
 		<tags>
-			<tag>Measurement</tag>
-			<tag>Speed</tag>
+			<point>Measurement</point>
+			<property>Speed</property>
 		</tags>
 		<state readOnly="true" pattern="%.1f %unit%"/>
 	</channel-type>
@@ -312,7 +313,8 @@
 		<label>Last Contact</label>
 		<description>Time of the most recent successful contact with this tracker, via REST poll or real-time channel event</description>
 		<tags>
-			<tag>Timestamp</tag>
+			<point>Status</point>
+			<property>Timestamp</property>
 		</tags>
 		<state readOnly="true"/>
 	</channel-type>
@@ -322,7 +324,7 @@
 		<label>Buzzer</label>
 		<description>Activates or deactivates the tracker buzzer</description>
 		<tags>
-			<tag>Control</tag>
+			<point>Control</point>
 		</tags>
 	</channel-type>
 
@@ -331,8 +333,8 @@
 		<label>LED</label>
 		<description>Activates or deactivates the tracker LED</description>
 		<tags>
-			<tag>Control</tag>
-			<tag>Light</tag>
+			<point>Control</point>
+			<property>Light</property>
 		</tags>
 	</channel-type>
 
@@ -341,7 +343,7 @@
 		<label>Live Tracking</label>
 		<description>Enables or disables live tracking mode (higher GPS update rate)</description>
 		<tags>
-			<tag>Control</tag>
+			<point>Control</point>
 		</tags>
 	</channel-type>
 
@@ -350,8 +352,8 @@
 		<label>Active Time</label>
 		<description>Total time of activity recorded today</description>
 		<tags>
-			<tag>Measurement</tag>
-			<tag>Duration</tag>
+			<point>Measurement</point>
+			<property>Duration</property>
 		</tags>
 		<state readOnly="true" pattern="%d %unit%"/>
 	</channel-type>
@@ -361,8 +363,8 @@
 		<label>Activity Goal</label>
 		<description>Daily activity time goal</description>
 		<tags>
-			<tag>Measurement</tag>
-			<tag>Duration</tag>
+			<point>Measurement</point>
+			<property>Duration</property>
 		</tags>
 		<state readOnly="true" pattern="%d %unit%"/>
 	</channel-type>
@@ -372,8 +374,8 @@
 		<label>Daytime Sleep</label>
 		<description>Total time of daytime sleep today</description>
 		<tags>
-			<tag>Measurement</tag>
-			<tag>Duration</tag>
+			<point>Measurement</point>
+			<property>Duration</property>
 		</tags>
 		<state readOnly="true" pattern="%d %unit%"/>
 	</channel-type>
@@ -383,8 +385,8 @@
 		<label>Night Sleep</label>
 		<description>Total time of night-time sleep today</description>
 		<tags>
-			<tag>Measurement</tag>
-			<tag>Duration</tag>
+			<point>Measurement</point>
+			<property>Duration</property>
 		</tags>
 		<state readOnly="true" pattern="%d %unit%"/>
 	</channel-type>
@@ -394,8 +396,8 @@
 		<label>Calm Time</label>
 		<description>Total time of calm (resting but not sleep) today</description>
 		<tags>
-			<tag>Measurement</tag>
-			<tag>Duration</tag>
+			<point>Measurement</point>
+			<property>Duration</property>
 		</tags>
 		<state readOnly="true" pattern="%d %unit%"/>
 	</channel-type>
@@ -426,7 +428,8 @@
 		<label>Activity Synced At</label>
 		<description>Time when the activity data was last synced from the tracker</description>
 		<tags>
-			<tag>Timestamp</tag>
+			<point>Status</point>
+			<property>Timestamp</property>
 		</tags>
 		<state readOnly="true"/>
 	</channel-type>
@@ -481,7 +484,7 @@
 			seconds later; until then the
 			channel shows openHAB's optimistic echo.</description>
 		<tags>
-			<tag>Switch</tag>
+			<point>Switch</point>
 		</tags>
 	</channel-type>
 
@@ -491,7 +494,8 @@
 		<description>When the current separation-anxiety monitoring phase started; undefined while none is
 			ongoing</description>
 		<tags>
-			<tag>Timestamp</tag>
+			<point>Status</point>
+			<property>Timestamp</property>
 		</tags>
 		<state readOnly="true"/>
 	</channel-type>
@@ -524,7 +528,8 @@
 		<label>Zone Entered At</label>
 		<description>Time the tracker entered its currently most relevant geofence zone</description>
 		<tags>
-			<tag>Timestamp</tag>
+			<point>Status</point>
+			<property>Timestamp</property>
 		</tags>
 		<state readOnly="true"/>
 	</channel-type>
@@ -534,7 +539,8 @@
 		<label>Zone Last Seen At</label>
 		<description>Time the tracker was last confirmed still inside its currently most relevant geofence zone</description>
 		<tags>
-			<tag>Timestamp</tag>
+			<point>Status</point>
+			<property>Timestamp</property>
 		</tags>
 		<state readOnly="true"/>
 	</channel-type>
@@ -557,7 +563,7 @@
 			"Refresh hardware" action, REFRESH command, or
 			Thing restart.</description>
 		<tags>
-			<tag>Switch</tag>
+			<point>Switch</point>
 		</tags>
 	</channel-type>
 
@@ -569,8 +575,8 @@
 			Not reported by Tractive until it has been set once. Refreshed with the rest of Device Info: on the polling schedule
 			while linked, via the "Refresh hardware" action, a REFRESH command, or at Thing restart.</description>
 		<tags>
-			<tag>Setpoint</tag>
-			<tag>Duration</tag>
+			<point>Setpoint</point>
+			<property>Duration</property>
 		</tags>
 		<state pattern="%.0f %unit%"/>
 	</channel-type>
@@ -590,7 +596,8 @@
 		<label>Subscription Valid To</label>
 		<description>Date the Tractive subscription covering this tracker is paid through</description>
 		<tags>
-			<tag>Timestamp</tag>
+			<point>Status</point>
+			<property>Timestamp</property>
 		</tags>
 		<state readOnly="true"/>
 	</channel-type>
@@ -600,8 +607,8 @@
 		<label>Command Timeout</label>
 		<description>Configured maximum duration this activation is allowed to run before auto-stopping</description>
 		<tags>
-			<tag>Measurement</tag>
-			<tag>Duration</tag>
+			<point>Measurement</point>
+			<property>Duration</property>
 		</tags>
 		<state readOnly="true" pattern="%.0f %unit%"/>
 	</channel-type>
@@ -611,8 +618,8 @@
 		<label>Command Remaining</label>
 		<description>Seconds left before this activation auto-stops</description>
 		<tags>
-			<tag>Measurement</tag>
-			<tag>Duration</tag>
+			<point>Measurement</point>
+			<property>Duration</property>
 		</tags>
 		<state readOnly="true" pattern="%.1f %unit%"/>
 	</channel-type>
@@ -638,7 +645,8 @@
 		<label>Command Started At</label>
 		<description>When this activation started; undefined while inactive</description>
 		<tags>
-			<tag>Timestamp</tag>
+			<point>Status</point>
+			<property>Timestamp</property>
 		</tags>
 		<state readOnly="true"/>
 	</channel-type>
@@ -677,7 +685,8 @@
 		<description>Time the Profile channel group was last fetched — at Thing setup or via the "Refresh profile" action,
 			never on the regular polling schedule</description>
 		<tags>
-			<tag>Timestamp</tag>
+			<point>Status</point>
+			<property>Timestamp</property>
 		</tags>
 		<state readOnly="true"/>
 	</channel-type>
