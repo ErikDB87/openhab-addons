@@ -269,7 +269,7 @@ public class TractiveAccountHandler extends BaseBridgeHandler {
         if (consecutiveTokenRefreshFailures >= TOKEN_REFRESH_FAILURES_BEFORE_OFFLINE
                 || secondsToExpiry < TOKEN_EXPIRY_ESCALATION_BUFFER_S) {
             updateStatus(ThingStatusDetail.COMMUNICATION_ERROR, "Token refresh failed: " + e.getMessage());
-            logger.warn("Token refresh failed ({} consecutive, {}s to token expiry), bridge offline: {}",
+            logger.debug("Token refresh failed ({} consecutive, {}s to token expiry), bridge offline: {}",
                     consecutiveTokenRefreshFailures, secondsToExpiry, e.getMessage());
         } else {
             logger.debug("Token refresh attempt {} failed, retrying (current token valid for {}s): {}",

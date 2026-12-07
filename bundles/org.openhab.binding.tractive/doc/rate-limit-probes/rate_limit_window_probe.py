@@ -306,6 +306,8 @@ def other_endpoints(tracker_id, pet_id):
     ]
     if pet_id:
         endpoints.append(("health/overview (aps-api host)", f"{APS_BASE_URL}pet/{pet_id}/health/overview"))
+        # Same host as tracker/{trackerId}, but that alone doesn't imply a shared bucket (auth/token doesn't).
+        endpoints.append(("trackable_object", f"{API_BASE_URL}trackable_object/{pet_id}"))
     return endpoints
 
 
@@ -313,8 +315,8 @@ def mode_cross_endpoint(tracker_id, pet_id, user_id, access_token, recovery_paus
     deplete_url = tracker_url(tracker_id)
     endpoints = other_endpoints(tracker_id, pet_id)
     if not pet_id:
-        log("No pet ID given -- skipping the aps-api.tractive.com health/overview endpoint (different "
-            "host, suspected separate; only testing the two graph.tractive.com endpoints).")
+        log("No pet ID given -- skipping the aps-api.tractive.com health/overview and trackable_object "
+            "endpoints (both need one); only testing the two graph.tractive.com tracker endpoints.")
     summary = []
 
     for name, url in endpoints:

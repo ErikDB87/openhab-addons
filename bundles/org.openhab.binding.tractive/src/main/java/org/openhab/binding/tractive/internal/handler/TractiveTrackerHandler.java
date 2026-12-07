@@ -1852,11 +1852,16 @@ public abstract class TractiveTrackerHandler extends BaseThingHandler implements
             @Nullable SharedRateLimitBucket sharedBucket) {
         ContentResponse response = sendGetWithReauth(bridge, bridge.getHttpClient(), url, "GET " + url, sharedBucket);
         if (response == null) {
-            logger.warn("GET {} could not be completed", url);
+            logger.debug("GET {} could not be completed", url);
             return null;
         }
-        if (response.getStatus() != HttpStatus.OK_200) {
-            logger.warn("GET {} returned HTTP {}: {}", url, response.getStatus(), response.getContentAsString());
+        int status = response.getStatus();
+        if (status != HttpStatus.OK_200) {
+            if (status == HttpStatus.TOO_MANY_REQUESTS_429 || status >= HttpStatus.INTERNAL_SERVER_ERROR_500) {
+                logger.debug("GET {} returned HTTP {}: {}", url, status, response.getContentAsString());
+            } else {
+                logger.warn("GET {} returned HTTP {}: {}", url, status, response.getContentAsString());
+            }
             return null;
         }
         logger.trace("GET {} → {}", url, response.getContentAsString());

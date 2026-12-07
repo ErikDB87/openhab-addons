@@ -121,6 +121,9 @@ endpoint, tested the same way, was completely unaffected (0/14 failures both bef
 after `graph.tractive.com` was drained) — consistent with rate limiting being per-host,
 which is also why `SharedRateLimitBucket` deliberately excludes that host.
 
+`trackable_object/{petId}` (`graph.tractive.com`) shares the same bucket too: 4/14 calls
+failed in a rested baseline, then 14/14 immediately after depleting `tracker/{trackerId}`.
+
 **`health_overview` (aps-api.tractive.com), characterized separately** — the
 cross-endpoint result above only proved this host is _independent_ of
 `graph.tractive.com`'s bucket, not what its own limit actually is (see the at-a-glance
