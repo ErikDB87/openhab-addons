@@ -276,6 +276,11 @@ public class TractiveBindingConstants {
      */
     public static final String CHANNEL_ACTIVITY_HOURLY_DISTRIBUTION = "health#activity-hourly-distribution";
     /**
+     * Channel ID for the very-active minutes per hour of the current day, a subset of
+     * {@link #CHANNEL_ACTIVITY_HOURLY_DISTRIBUTION}: a comma-separated list of 24 integers.
+     */
+    public static final String CHANNEL_ACTIVITY_HOURLY_VERY_ACTIVE = "health#activity-hourly-very-active";
+    /**
      * Channel ID for which day {@link #CHANNEL_RESTING_HEART_RATE_STATUS} covers: {@code 0} = today, {@code -1} =
      * yesterday's value, still shown because today's is not yet available.
      */
@@ -301,10 +306,16 @@ public class TractiveBindingConstants {
     public static final String CHANNEL_SEPARATION_PHASE_STARTED_AT = "health#separation-phase-started-at";
     /**
      * Channel ID for the day's activity-state timeline: the {@code stateTimeline.segments} array as compact JSON,
-     * one element per {@code ACTIVE}, {@code REST} or {@code SLEEP} stretch. Tractive serves it only intermittently,
+     * one element per stretch in one state (e.g. {@code ACTIVE}, {@code VERY_ACTIVE}, {@code REST}, {@code SLEEP} or
+     * {@code OFF_PET}, the collar being off the pet). Tractive serves it only intermittently,
      * so the channel is {@code NULL} whenever it reports none.
      */
     public static final String CHANNEL_STATE_TIMELINE = "health#state-timeline";
+    /**
+     * Channel ID for whether the tracker is on the pet: {@code OFF} when the last {@code stateTimeline} segment is
+     * {@code OFF_PET}, {@code ON} for any other state. Keeps its last value while the timeline is empty or missing.
+     */
+    public static final String CHANNEL_ON_PET = "health#on-pet";
     /** Channel ID for bark status (e.g. {@code NORMAL}, {@code ELEVATED}). */
     public static final String CHANNEL_BARK = "dog#bark";
     /**
@@ -748,6 +759,11 @@ public class TractiveBindingConstants {
      */
     public static final String FIELD_HOURLY_DISTRIBUTION = "hourlyDistribution";
     /**
+     * JSON field name for the per-hour very-active minutes of the current day (24 integers), inside the nested
+     * {@link #FIELD_ACTIVITY} object; each value is part of the matching {@link #FIELD_HOURLY_DISTRIBUTION} value.
+     */
+    public static final String FIELD_HOURLY_DISTRIBUTION_VERY_ACTIVE = "hourlyDistributionVeryActive";
+    /**
      * JSON field name for "day offset" of a health sub-record; shared by the nested bark, scratch, resting-heart-rate
      * and resting-respiratory-rate objects. Integer: {@code 0} means the sibling {@code status} is for today,
      * {@code -1} means it is yesterday's, returned while today's has not been computed yet.
@@ -769,6 +785,10 @@ public class TractiveBindingConstants {
     public static final String FIELD_STATE_TIMELINE = "stateTimeline";
     /** JSON field name for the list of timeline segments, inside {@link #FIELD_STATE_TIMELINE}. */
     public static final String FIELD_SEGMENTS = "segments";
+    /** JSON field name for a timeline segment's state, inside each element of {@link #FIELD_SEGMENTS}. */
+    public static final String FIELD_SEGMENT_STATE = "state";
+    /** {@link #FIELD_SEGMENT_STATE} value meaning the tracker was not on the pet (e.g. collar removed). */
+    public static final String VALUE_SEGMENT_STATE_OFF_PET = "OFF_PET";
     /** JSON field name linking a pet ({@code trackable_object}) back to its tracker ID. */
     public static final String FIELD_DEVICE_ID = "device_id";
     /** JSON field name for the nested pet details object in a {@code trackable_object} response. */

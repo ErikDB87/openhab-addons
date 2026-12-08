@@ -180,6 +180,7 @@
 			<channel id="activity-synced-at" typeId="activity-synced-at"/>
 			<channel id="scratch" typeId="scratch-status"/>
 			<channel id="activity-hourly-distribution" typeId="activity-hourly-distribution"/>
+			<channel id="activity-hourly-very-active" typeId="activity-hourly-very-active"/>
 			<channel id="resting-heart-rate-day-offset" typeId="day-offset">
 				<label>Heart Rate Day Offset</label>
 			</channel>
@@ -193,6 +194,7 @@
 			<channel id="separation-phase-ongoing" typeId="separation-phase-ongoing"/>
 			<channel id="separation-phase-started-at" typeId="separation-phase-started-at"/>
 			<channel id="state-timeline" typeId="state-timeline"/>
+			<channel id="on-pet" typeId="on-pet"/>
 		</channels>
 	</channel-group-type>
 
@@ -456,6 +458,14 @@
 		<state readOnly="true"/>
 	</channel-type>
 
+	<channel-type id="activity-hourly-very-active" advanced="true">
+		<item-type>String</item-type>
+		<label>Activity Hourly Very Active</label>
+		<description>Very active minutes per hour of the current day, a subset of the hourly activity distribution: a
+			comma-separated list of 24 integers</description>
+		<state readOnly="true"/>
+	</channel-type>
+
 	<channel-type id="day-offset" advanced="true">
 		<item-type>Number</item-type>
 		<label>Day Offset</label>
@@ -504,8 +514,21 @@
 		<item-type>String</item-type>
 		<label>State Timeline</label>
 		<description>The day's activity-state timeline as a compact JSON array of segments, each with startOffsetSeconds
-			(seconds since local midnight), durationSeconds, and state (ACTIVE, REST or SLEEP). Tractive serves it only
+			(seconds since local midnight), durationSeconds, and state (e.g. ACTIVE, VERY_ACTIVE, REST, SLEEP, or OFF_PET when
+			the collar is off the pet). Tractive serves it only
 			intermittently, so the channel is NULL whenever it reports none.</description>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="on-pet" advanced="true">
+		<item-type>Switch</item-type>
+		<label>Tracker Worn</label>
+		<description>Whether the tracker is worn by the pet, from the last segment of the day's state timeline: OFF when it is
+			OFF_PET (tracker taken off the pet, e.g. collar removed), ON for any other state. Keeps its last value while the
+			timeline is empty or missing, e.g. just after midnight.</description>
+		<tags>
+			<point>Status</point>
+		</tags>
 		<state readOnly="true"/>
 	</channel-type>
 

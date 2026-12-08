@@ -55,7 +55,7 @@ public class TractiveDog6Handler extends TractiveTrackerHandler {
             CHANNEL_SCRATCH, CHANNEL_BARK, CHANNEL_ACTIVITY_HOURLY_DISTRIBUTION, CHANNEL_RESTING_HEART_RATE_DAY_OFFSET,
             CHANNEL_RESTING_RESPIRATORY_RATE_DAY_OFFSET, CHANNEL_SCRATCH_DAY_OFFSET, CHANNEL_ASSOCIATED_REPORT_TYPES,
             CHANNEL_SEPARATION_PHASE_ONGOING, CHANNEL_SEPARATION_PHASE_STARTED_AT, CHANNEL_BARK_DAY_OFFSET,
-            CHANNEL_STATE_TIMELINE };
+            CHANNEL_ON_PET, CHANNEL_STATE_TIMELINE, CHANNEL_ACTIVITY_HOURLY_VERY_ACTIVE };
 
     /**
      * Creates a new Dog 6 tracker handler for the given thing.
@@ -153,6 +153,8 @@ public class TractiveDog6Handler extends TractiveTrackerHandler {
             updateIntMinutesChannel(CHANNEL_ACTIVITY_RECORDED, activity, FIELD_MINUTES_ACTIVE);
             updateIntMinutesChannel(CHANNEL_ACTIVITY_GOAL, activity, FIELD_MINUTES_GOAL);
             updateJoinedArrayChannel(CHANNEL_ACTIVITY_HOURLY_DISTRIBUTION, activity, FIELD_HOURLY_DISTRIBUTION);
+            updateJoinedArrayChannel(CHANNEL_ACTIVITY_HOURLY_VERY_ACTIVE, activity,
+                    FIELD_HOURLY_DISTRIBUTION_VERY_ACTIVE);
         }
         if (json.has(FIELD_SLEEP) && json.get(FIELD_SLEEP).isJsonObject()) {
             JsonObject sleep = json.get(FIELD_SLEEP).getAsJsonObject();
@@ -209,6 +211,7 @@ public class TractiveDog6Handler extends TractiveTrackerHandler {
         }
         updateAssociatedReportTypes(json);
         updateStateTimeline(json);
+        updateOnPet(json);
         updateTimestampChannel(CHANNEL_ACTIVITY_SYNCED_AT, json, FIELD_ACTIVITY_DATA_SYNCED_AT);
     }
 
@@ -239,10 +242,11 @@ public class TractiveDog6Handler extends TractiveTrackerHandler {
     }
 
     /**
-     * Pushes {@code stateTimeline.segments} -- the day's chronological {@code ACTIVE}/{@code REST}/{@code SLEEP}
-     * segments -- to {@link #CHANNEL_STATE_TIMELINE} as compact JSON. Tractive serves the timeline only
-     * intermittently: an explicit JSON null sets the channel to {@link UnDefType#NULL}, while an absent key (or a
-     * timeline without a {@code segments} array) leaves it untouched.
+     * Pushes {@code stateTimeline.segments} -- the day's chronological activity-state segments (e.g. {@code ACTIVE},
+     * {@code VERY_ACTIVE}, {@code REST}, {@code SLEEP}, {@code OFF_PET}) -- to {@link #CHANNEL_STATE_TIMELINE} as
+     * compact JSON. Tractive serves the timeline only intermittently: an explicit JSON null sets the channel to
+     * {@link UnDefType#NULL}, while an absent key (or a timeline without a {@code segments} array) leaves it
+     * untouched.
      */
     private void updateStateTimeline(JsonObject json) {
         JsonElement timeline = json.get(FIELD_STATE_TIMELINE);
@@ -257,6 +261,34 @@ public class TractiveDog6Handler extends TractiveTrackerHandler {
                 updateState(CHANNEL_STATE_TIMELINE, new StringType(segments.toString()));
             }
         }
+    }
+
+    /**
+     * Sets {@link #CHANNEL_ON_PET} from the state of the last {@code stateTimeline} segment: {@code OFF} when it is
+     * {@code OFF_PET}, {@code ON} for any other state. An absent or null timeline, or one without segments (e.g. just
+     * after midnight), leaves the channel untouched, so it keeps its last known value.
+     */
+    private void updateOnPet(JsonObject json) {
+        if (!isLinked(CHANNEL_ON_PET)) {
+            return;
+        }
+        JsonElement timeline = json.get(FIELD_STATE_TIMELINE);
+        if (timeline == null || !timeline.isJsonObject()) {
+            return;
+        }
+        JsonElement segments = timeline.getAsJsonObject().get(FIELD_SEGMENTS);
+        if (segments == null || !segments.isJsonArray() || segments.getAsJsonArray().isEmpty()) {
+            return;
+        }
+        JsonElement last = segments.getAsJsonArray().get(segments.getAsJsonArray().size() - 1);
+        if (!last.isJsonObject()) {
+            return;
+        }
+        JsonElement state = last.getAsJsonObject().get(FIELD_SEGMENT_STATE);
+        if (state == null || !state.isJsonPrimitive()) {
+            return;
+        }
+        updateState(CHANNEL_ON_PET, OnOffType.from(!VALUE_SEGMENT_STATE_OFF_PET.equals(state.getAsString())));
     }
 
     @Override

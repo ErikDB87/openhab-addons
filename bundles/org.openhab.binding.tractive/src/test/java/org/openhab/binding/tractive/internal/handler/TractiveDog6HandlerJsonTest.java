@@ -403,6 +403,11 @@ class TractiveDog6HandlerJsonTest {
             hourly.add(h == 7 ? 5 : 0);
         }
         activity.add(TractiveBindingConstants.FIELD_HOURLY_DISTRIBUTION, hourly);
+        JsonArray veryActive = new JsonArray();
+        for (int h = 0; h < 24; h++) {
+            veryActive.add(h == 7 ? 2 : 0);
+        }
+        activity.add(TractiveBindingConstants.FIELD_HOURLY_DISTRIBUTION_VERY_ACTIVE, veryActive);
 
         JsonObject bark = new JsonObject();
         bark.addProperty(TractiveBindingConstants.FIELD_STATUS, "NORMAL");
@@ -439,6 +444,8 @@ class TractiveDog6HandlerJsonTest {
 
         assertEquals(new StringType("0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"),
                 updates.get(TractiveBindingConstants.CHANNEL_ACTIVITY_HOURLY_DISTRIBUTION));
+        assertEquals(new StringType("0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"),
+                updates.get(TractiveBindingConstants.CHANNEL_ACTIVITY_HOURLY_VERY_ACTIVE));
         assertEquals(new DecimalType(-1), updates.get(TractiveBindingConstants.CHANNEL_BARK_DAY_OFFSET));
         assertEquals(new DecimalType(0), updates.get(TractiveBindingConstants.CHANNEL_SCRATCH_DAY_OFFSET));
         assertEquals(new DecimalType(-1), updates.get(TractiveBindingConstants.CHANNEL_RESTING_HEART_RATE_DAY_OFFSET));
@@ -1624,6 +1631,49 @@ class TractiveDog6HandlerJsonTest {
 
         verify(callback, never())
                 .stateUpdated(eq(new ChannelUID(THING_UID, TractiveBindingConstants.CHANNEL_STATE_TIMELINE)), any());
+    }
+
+    private static JsonObject healthOverviewWithTimeline(String segmentsJson) {
+        JsonObject timeline = new JsonObject();
+        timeline.add(TractiveBindingConstants.FIELD_SEGMENTS, JsonParser.parseString(segmentsJson));
+        JsonObject json = new JsonObject();
+        json.add(TractiveBindingConstants.FIELD_STATE_TIMELINE, timeline);
+        return json;
+    }
+
+    @Test
+    void applyHealthOverviewLastSegmentOffPetSetsOnPetOff() {
+        JsonObject json = healthOverviewWithTimeline(
+                "[{\"durationSeconds\":600,\"startOffsetSeconds\":0,\"state\":\"ACTIVE\"},"
+                        + "{\"durationSeconds\":300,\"startOffsetSeconds\":600,\"state\":\""
+                        + TractiveBindingConstants.VALUE_SEGMENT_STATE_OFF_PET + "\"}]");
+
+        Map<String, State> updates = captureUpdates(() -> handler.applyHealthOverview(json));
+
+        assertEquals(OnOffType.OFF, updates.get(TractiveBindingConstants.CHANNEL_ON_PET));
+    }
+
+    @Test
+    void applyHealthOverviewLastSegmentOtherStateSetsOnPetOn() {
+        JsonObject json = healthOverviewWithTimeline("[{\"durationSeconds\":60,\"startOffsetSeconds\":0,\"state\":\""
+                + TractiveBindingConstants.VALUE_SEGMENT_STATE_OFF_PET + "\"},"
+                + "{\"durationSeconds\":300,\"startOffsetSeconds\":60,\"state\":\"ACTIVE\"}]");
+
+        Map<String, State> updates = captureUpdates(() -> handler.applyHealthOverview(json));
+
+        assertEquals(OnOffType.ON, updates.get(TractiveBindingConstants.CHANNEL_ON_PET));
+    }
+
+    @Test
+    void applyHealthOverviewEmptyNullOrAbsentTimelineLeavesOnPetUntouched() {
+        handler.applyHealthOverview(new JsonObject());
+        handler.applyHealthOverview(healthOverviewWithTimeline("[]"));
+        JsonObject nullTimeline = new JsonObject();
+        nullTimeline.add(TractiveBindingConstants.FIELD_STATE_TIMELINE, JsonNull.INSTANCE);
+        handler.applyHealthOverview(nullTimeline);
+
+        verify(callback, never()).stateUpdated(eq(new ChannelUID(THING_UID, TractiveBindingConstants.CHANNEL_ON_PET)),
+                any());
     }
 
     @Test
